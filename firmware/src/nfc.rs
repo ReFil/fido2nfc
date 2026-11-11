@@ -1,4 +1,4 @@
-use hal::gpio::{AnyPin, Level, Output};
+use hal::gpio::{AnyPin, Level, Output, Input};
 use hal::prelude::*;
 use hal::spi::Spi;
 use hal::{peripherals, println, Peri};
@@ -10,3 +10,22 @@ use st25r95::{
     St25r95Gpio,
     St25r95,
 };
+
+
+struct nfcIoPins {
+    ii: Output,
+    io: Input,
+}
+
+struct nfcSpiPins {
+    spi: Spi<'static, peripherals::SPI1, hal::mode::Blocking>,
+}
+
+impl nfcSpiPins {
+    pub fn new(cs: Output<'static>, spi: Spi<'static, peripherals::SPI1, hal::mode::Blocking>) -> Self {
+        cs.set_low();
+        Self {
+            spi,
+        }
+    }
+}
