@@ -4,6 +4,8 @@
 pub mod cdcdebug;
 use crate::cdcdebug::cdc_task;
 
+pub mod nfc;
+
 use ch32_hal::peripherals;
 use embassy_executor::Spawner;
 use embassy_futures::select::{select, Either};
