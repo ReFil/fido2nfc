@@ -5,30 +5,58 @@ use hal::exti::ExtiInput;
 use hal::prelude::*;
 use hal::spi::Spi;
 use hal::{peripherals, println, Peri};
-use {ch32_hal as hal, panic_halt as _};
+use panic_halt as _;
 
 use st25r95::{
     iso14443a::TransmissionFlags,
-    St25r95Spi,
+    Command,
+    Error,
+    LFOFreq,
+    PollFlags,
+    ReadResponse,
+    Result,
     St25r95Gpio,
-    St25r95,
+    St25r95Spi,
+    WakeUpSource,
+    ECHO_BYTE,
+    ECHO_RESPONSE_MAX_LEN,
+    MAX_COMMAND_DATA_LEN,
 };
 
 
-struct nfcIoPins {
-    ii: Output,
-    io: ExtiInput,
+pub struct nfcIoPins {
+    ii: Output<'static>,
+    io: ExtiInput<'static>,
 }
 
-struct nfcSpiPins {
+impl nfcIoPins {
+    pub fn new(ii: Output<'static>, io: ExtiInput<'static>) -> Self {
+        Self {
+            ii, io
+        }
+    }
+}
+
+impl St25r95Gpio for nfcIoPins {
+    fn irq_in_pulse_low(&mut self) {
+
+    }
+
+    fn wait_irq_out_falling_edge(&mut self, _timeout: u32) -> core::result::Result<(), ()> {
+        Ok(())
+    }
+}
+
+pub struct nfcSpiPins {
+    cs: Output<'static>,
     spi: Spi<'static, peripherals::SPI1, hal::mode::Blocking>,
 }
 
 impl nfcSpiPins {
-    pub fn new(cs: Output<'static>, spi: Spi<'static, peripherals::SPI1, hal::mode::Blocking>) -> Self {
+    pub fn new(mut cs: Output<'static>, spi: Spi<'static, peripherals::SPI1, hal::mode::Blocking>) -> Self {
         cs.set_low();
         Self {
-            spi,
+            cs, spi
         }
     }
 }

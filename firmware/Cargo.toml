@@ -10,7 +10,7 @@ ch32-hal = { git = "https://github.com/refil/ch32-hal.git", features = [
     "embassy",
     "rt",
     "time-driver-tim2",
-], default-features = false }
+]}
 
 embassy-executor = { version = "0.10.0", features = [
     "platform-spin",
