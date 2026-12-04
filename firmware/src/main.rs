@@ -5,7 +5,7 @@ pub mod cdcdebug;
 use crate::cdcdebug::cdc_task;
 
 pub mod nfc;
-use crate::nfc::{nfcIoPins, nfcSpiPins};
+use crate::nfc::{NfcIoPins, NfcSpiPins};
 
 use ch32_hal::peripherals;
 use embassy_executor::Spawner;
