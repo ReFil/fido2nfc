@@ -24,7 +24,6 @@ use st25r95::{
     MAX_BUFFER_SIZE,
 };
 
-
 pub struct NfcIoPins {
     ii: Output<'static>,
     io: ExtiInput<'static>,
@@ -230,3 +229,4 @@ impl St25r95Spi for NfcSpiPins {
         self.write(&ZEROES)
     }
 }
+

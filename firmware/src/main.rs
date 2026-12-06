@@ -5,11 +5,15 @@ pub mod cdcdebug;
 use crate::cdcdebug::cdc_task;
 
 pub mod nfc;
-use crate::nfc::{NfcIoPins, NfcSpiPins};
+use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task};
 
+use st25r95::{St25r95, mock::{MockGpio, MockSpi}};
+
+use ch32_hal::exti::ExtiInput;
 use ch32_hal::peripherals;
+use ch32_hal::spi::Spi;
+use hal::time::Hertz;
 use embassy_executor::Spawner;
-use embassy_futures::select::{select, Either};
 use embassy_time::{Duration, Timer};
 use embassy_usb::UsbDevice;
 use hal::usbd::{Driver };
@@ -24,7 +28,7 @@ use embassy_usb::control::OutResponse;
 
 use core::iter::once;
 use hal::delay::Delay;
-use hal::gpio::{Level, Output, Speed};
+use hal::gpio::{Level, Output, Speed, Pull};
 use smart_leds::hsv::{hsv2rgb, Hsv};
 use smart_leds::SmartLedsWrite;
 use ws2812_delay::Ws2812;
@@ -155,6 +159,29 @@ async fn main(spawner: Spawner) {
         val: 5,
     };
 
+    let int_i = Output::new(p.PB6, Level::Low, Speed::High);
+    let int_o = ExtiInput::new(p.PB7, p.EXTI7, Pull::Up);
+
+    let io_pins = NfcIoPins::new(int_i, int_o);
+
+    let mut spi_config = hal::spi::Config::default();
+    spi_config.frequency = Hertz::mhz(1);
+
+
+    let spidev = Spi::new_blocking(p.SPI1, p.PA5, p.PA7, p.PA6, spi_config);
+
+    let cs = Output::new(p.PA3, Level::High, Speed::High);
+    let _rst = Output::new(p.PA2, Level::High, Default::default());
+
+    let spi_pins = NfcSpiPins::new(cs, spidev);
+
+    let nfc = St25r95::new(spi_pins, io_pins).unwrap();
+
+//    let reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
+//
+//    let mut transciever = NfcTransceiver::new(reader);
+
+    //spawner.spawn(nfc_task(transciever).unwrap());
 
     loop {
 

@@ -40,6 +40,7 @@ static_cell = "2.1.1"
 
 st25r95 = "0.7.0"
 iso14443 = "0.3.1"
+arrform = "0.1.1"
 
 [profile.release]
 strip = false     # symbols are not flashed to the microcontroller, so don't strip them.

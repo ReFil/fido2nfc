@@ -2,7 +2,6 @@ use crate::LOGGING_PIPE;
 
 use ch32_hal::peripherals;
 use embassy_time::{Timer};
-use embassy_usb::UsbDevice;
 use hal::usbd::{Driver };
 use {ch32_hal as hal, panic_halt as _};
 use embassy_usb::class::cdc_acm::{CdcAcmClass};
