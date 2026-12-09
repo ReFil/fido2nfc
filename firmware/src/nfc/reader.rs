@@ -1,10 +1,8 @@
 use crate::nfc::{NfcError, comms::{NfcIoPins, NfcSpiPins}};
 
 use iso14443::type_a::{
-    activation::{activate, ActivationError},
-    pcd::{Pcd, PcdError},
     vec::FrameVec,
-    Cid, Frame, Fsdi, PcdTransceiver,
+    Frame, PcdTransceiver,
 };
 use st25r95::{FieldOn, Iso14443A, Reader, St25r95};
 use st25r95::iso14443a::{TransmissionFlags};

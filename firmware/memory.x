@@ -14,14 +14,14 @@ SECTIONS
         . = ALIGN(4);
         KEEP(*(SORT_NONE(.coldtext .coldtext.*)))
         . = ALIGN(4);
-    } >FLASH1 AT>FLASH1
+    } >FLASH AT>FLASH
 
 	.coldrodata :
 	{
 		. = ALIGN(4);
 		KEEP(*(SORT_NONE(.coldrodata .coldrodata.*)))
 		. = ALIGN(4);
-	} >FLASH1 AT>FLASH1
+	} >FLASH AT>FLASH
 }
 
 REGION_ALIAS("REGION_TEXT", FLASH);

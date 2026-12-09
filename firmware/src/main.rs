@@ -7,14 +7,14 @@ use crate::cdcdebug::cdc_task;
 pub mod nfc;
 use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task};
 
-use st25r95::{St25r95, mock::{MockGpio, MockSpi}};
+use st25r95::St25r95;
 
 use ch32_hal::exti::ExtiInput;
 use ch32_hal::peripherals;
 use ch32_hal::spi::Spi;
 use hal::time::Hertz;
 use embassy_executor::Spawner;
-use embassy_time::{Duration, Timer};
+use embassy_time::Timer;
 use embassy_usb::UsbDevice;
 use hal::usbd::{Driver };
 use hal::{bind_interrupts};
@@ -22,9 +22,8 @@ use {ch32_hal as hal, panic_halt as _};
 use static_cell::StaticCell;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::pipe::Pipe;
-use embassy_usb::class::hid::{HidReaderWriter, ReportId, RequestHandler, State as HidState};
+use embassy_usb::class::hid::{HidReaderWriter, State as HidState};
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State as CdcState};
-use embassy_usb::control::OutResponse;
 
 use core::iter::once;
 use hal::delay::Delay;
@@ -63,7 +62,7 @@ pub static LOGGING_PIPE: Pipe<CriticalSectionRawMutex, 64> = Pipe::new();
 async fn hid_task(
     hid: HidReaderWriter<'static, Driver<'static, peripherals::USBD>, 1, 1>,
 ) {
-    let (mut reader, mut writer) = hid.split();
+    let (mut _reader, mut _writer) = hid.split();
 
     loop {
                    Timer::after_millis(50).await;
@@ -129,7 +128,7 @@ async fn main(spawner: Spawner) {
         control_buf,
     );
     // Create CDC ACM class
-    let mut cdc = CdcAcmClass::new(&mut builder, cdc_state, 64);
+    let cdc = CdcAcmClass::new(&mut builder, cdc_state, 64);
 
         // Add HID class (keyboard)
     let hid_config = embassy_usb::class::hid::Config {
@@ -175,7 +174,51 @@ async fn main(spawner: Spawner) {
 
     let spi_pins = NfcSpiPins::new(cs, spidev);
 
-    let nfc = St25r95::new(spi_pins, io_pins).unwrap();
+    match St25r95::new(spi_pins, io_pins) {
+        Ok(nfc) => {
+            let _nfc = nfc;
+        }
+        Err(err) => {
+            LOGGING_PIPE.try_write(b"Error encountered on init: ").unwrap();
+            LOGGING_PIPE.try_write( 
+                match err {
+                st25r95::Error::Spi => {b"SPI Comms error"},
+                st25r95::Error::UTF8(_utf8_error) => {b"UTF8 error"},
+                st25r95::Error::Vec => {b"VEC error"},
+                st25r95::Error::PollTimeout => {b"Poll Timeout"},
+                st25r95::Error::ResponseInProgress => todo!(),
+                st25r95::Error::IdentificationError => {b"Not ST25R95"},
+                st25r95::Error::InternalBufferOverflow => todo!(),
+                st25r95::Error::Hw(_st25r95_error) => {b"HW error"},
+                st25r95::Error::InvalidDataLen(_) => todo!(),
+                st25r95::Error::InvalidModulationIndex(_) => todo!(),
+                st25r95::Error::InvalidReceiverGain(_) => todo!(),
+                st25r95::Error::InvalidDemodulatorSensitivity(_) => todo!(),
+                st25r95::Error::InvalidLoadModulationIndex { load_modulation_index: _, min: _, max: _ } => todo!(),
+                st25r95::Error::InvalidRFU(_) => todo!(),
+                st25r95::Error::InvalidU8Parameter { min: _, max: _, actual: _ } => todo!(),
+                st25r95::Error::InvalidResponseLength { expected: _, actual: _ } => todo!(),
+                st25r95::Error::InvalidReceptionFlags(_) => todo!(),
+                st25r95::Error::InvalidWakeUpSource(_) => todo!(),
+                st25r95::Error::CalibrationNeeded => todo!(),
+                st25r95::Error::TagDetector { dac_ref: _, dac_guard: _ } => todo!(),
+                st25r95::Error::CalibTagDetectionFailed => todo!(),
+                st25r95::Error::CalibTimeoutFailed => todo!(),
+                st25r95::Error::CalibDacOutOfRange { dac_high: _, delta: _ } => todo!(),
+                st25r95::Error::InvalidAntiColState(_) => todo!(),
+                st25r95::Error::InvalidCascadeLevelFilterCount(_) => todo!(),
+                st25r95::Error::IdleNoWakeUpSource => todo!(),
+                st25r95::Error::IdleConflictingWakeUpSources => todo!(),
+                st25r95::Error::IdleFieldDetectionIncomplete => todo!(),
+                st25r95::Error::IdleTagDetectionIncomplete => todo!(),
+                st25r95::Error::IdleHibernateNeedsIrqIn => todo!(),
+                st25r95::Error::IdleConflictingPowerStates => todo!(),
+                st25r95::Error::EchoFailed => {b"Echo failed"},
+            }).unwrap();
+            LOGGING_PIPE.try_write(b"\n\r").unwrap();
+        }
+    }
+
 
 //    let reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
 //

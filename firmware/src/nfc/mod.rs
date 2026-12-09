@@ -7,10 +7,9 @@ pub use reader::NfcTransceiver;
 pub use comms::{NfcIoPins, NfcSpiPins};
 
 use iso14443::type_a::{
-    activation::{activate, ActivationError},
-    pcd::{Pcd, PcdError},
-    vec::FrameVec,
-    Cid, Frame, Fsdi, PcdTransceiver,
+    activation::{activate},
+    pcd::Pcd,
+    Cid, Fsdi,
 };
 
 use embassy_time::Timer;

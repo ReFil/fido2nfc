@@ -219,6 +219,7 @@ impl St25r95Spi for NfcSpiPins {
                 return Err(Error::Spi);
             }
         }
+        if buf[0] != ECHO_BYTE {return Err(Error::EchoFailed);}
         Ok(if buf[1] == 0x85 { 3 } else { 1 })
     }
 
