@@ -39,13 +39,13 @@ impl PcdTransceiver for NfcTransceiver {
             Frame::BitOriented(framedata) => (                
                 framedata.as_slice(), 
                 TransmissionFlags::with_significant_bits(8),
-                true
+                false
             ),
             
             Frame::Standard(framedata) => (                
                 framedata.as_slice(), 
                 TransmissionFlags::with_significant_bits(8).append_crc(),
-                false
+                true
             )
         };
         let (resp, rxflags) = self.nfc.send_receive(data, flags).map_err(|_| NfcError)?;
