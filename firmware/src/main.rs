@@ -17,6 +17,7 @@ use embassy_time::Timer;
 use embassy_usb::UsbDevice;
 use hal::usbd::{Driver };
 use hal::{bind_interrupts};
+use st25r95::timer_window::TimerWindow;
 use {ch32_hal as hal, panic_halt as _};
 use static_cell::StaticCell;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
@@ -179,7 +180,15 @@ async fn main(spawner: Spawner) {
         Ok(nfc) => {
             let nfc = nfc;
 
-            let reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
+            let mut reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
+
+            let mut arc_b = reader.read_arc_b().unwrap();
+
+            arc_b.receiver_gain = st25r95::ReceiverGain::Db20;
+
+            reader.write_arc_b(arc_b).unwrap();
+
+            reader.write_timer_windows(reader.new_timer_window(0x56).unwrap()).unwrap();
 
             let mut transciever = NfcTransceiver::new(reader);
 
