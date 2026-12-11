@@ -27,7 +27,7 @@ use embassy_usb::class::cdc_acm::{CdcAcmClass, State as CdcState};
 
 use core::iter::once;
 use hal::delay::Delay;
-use hal::gpio::{Level, Output, Speed, Pull};
+use hal::gpio::{Level, Output, Input, Speed, Pull};
 use smart_leds::hsv::{hsv2rgb, Hsv};
 use smart_leds::SmartLedsWrite;
 use ws2812_delay::Ws2812;
@@ -158,8 +158,10 @@ async fn main(spawner: Spawner) {
         val: 5,
     };
 
-    let int_i = Output::new(p.PB6, Level::Low, Speed::High);
-    let int_o = ExtiInput::new(p.PB7, p.EXTI7, Pull::Up);
+    let _ = led.write(once(hsv2rgb(Hsv {hue: 0, sat: 255, val: 5 })));
+
+    let int_i = Output::new(p.PB6, Level::High, Speed::High);
+    let int_o = Input::new(p.PB7, Pull::Up);
 
     let io_pins = NfcIoPins::new(int_i, int_o);
 
@@ -176,7 +178,13 @@ async fn main(spawner: Spawner) {
 
     match St25r95::new(spi_pins, io_pins) {
         Ok(nfc) => {
-            let _nfc = nfc;
+            let nfc = nfc;
+
+            let reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
+
+            let mut transciever = NfcTransceiver::new(reader);
+
+            spawner.spawn(nfc_task(transciever).unwrap());
         }
         Err(err) => {
             LOGGING_PIPE.try_write(b"Error encountered on init: ").unwrap();
@@ -220,20 +228,13 @@ async fn main(spawner: Spawner) {
     }
 
 
-//    let reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
-//
-//    let mut transciever = NfcTransceiver::new(reader);
-
-    //spawner.spawn(nfc_task(transciever).unwrap());
 
     loop {
 
-            color.hue = color.hue.wrapping_add(10);
-            let _ = led.write(once(hsv2rgb(color)));
             // Write to USB CDC; break if disconnected
 
 
-            Timer::after_millis(50).await;
+            Timer::after_millis(5000).await;
 
     }
 }

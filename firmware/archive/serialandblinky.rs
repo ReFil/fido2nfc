@@ -100,7 +100,7 @@ async fn main(spawner: Spawner) {
             color.hue = color.hue.wrapping_add(10);
             let _ = led.write(once(hsv2rgb(color)));
             // Write to USB CDC; break if disconnected
-            if cdc.write_packet(b"msg\n\r").await.is_err() {
+            if cdc.write_packet(b"msg\r\n").await.is_err() {
                 break;
             }
 

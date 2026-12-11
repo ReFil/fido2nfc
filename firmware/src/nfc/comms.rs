@@ -1,12 +1,12 @@
 use ch32_hal as hal;
 
-use hal::gpio::Output;
+use hal::gpio::{Output, Input};
 use hal::exti::ExtiInput;
 use hal::spi::Spi;
 use hal::{peripherals};
 use hal::delay::Delay;
 use heapless::Vec;
-use embassy_time::{Duration, with_timeout};
+use embassy_time::{Duration, Instant};
 use panic_halt as _;
 
 use st25r95::{
@@ -26,24 +26,13 @@ use st25r95::{
 
 pub struct NfcIoPins {
     ii: Output<'static>,
-    io: ExtiInput<'static>,
+    io: Input<'static>,
 }
 
 impl NfcIoPins {
-    pub fn new(ii: Output<'static>, io: ExtiInput<'static>) -> Self {
+    pub fn new(ii: Output<'static>, io: Input<'static>) -> Self {
         Self {
             ii, io
-        }
-    }
-
-    async fn wait_for_interrupt(&mut self, _timeout:u32) -> core::result::Result<(), ()> {
-        match with_timeout(Duration::from_millis(_timeout.into()), self.io.wait_for_falling_edge()).await {
-            Ok(()) => {
-                return Ok(());
-            }
-            Err(_) => {
-                return Err(());
-            }
         }
     }
 }
@@ -59,8 +48,14 @@ impl St25r95Gpio for NfcIoPins {
 
     }
 
-    fn wait_irq_out_falling_edge(&mut self, _timeout: u32) -> core::result::Result<(), ()> {
-        embassy_futures::block_on(self.wait_for_interrupt(_timeout))
+    fn wait_irq_out_falling_edge(&mut self, timeout: u32) -> core::result::Result<(), ()> {
+        let start = Instant::now();
+        while Instant::saturating_duration_since(&Instant::now(),start).as_millis() < timeout as u64 {
+            if self.io.is_low() {
+                return Ok(());
+            }
+        }
+        Err(())
     }
 }
 

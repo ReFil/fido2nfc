@@ -54,8 +54,14 @@ impl PcdTransceiver for NfcTransceiver {
             return Err(NfcError);
         }
 
+        let body = if crc_needed {
+            &resp[..resp.len().saturating_sub(2)]
+        } else {
+            resp.as_slice()
+        };
+
         let mut out = FrameVec::new();
-        out.extend_from_slice(&resp).map_err(|_| NfcError)?;
+        out.extend_from_slice(&body).map_err(|_| NfcError)?;
         Ok(out)      
     }
 
