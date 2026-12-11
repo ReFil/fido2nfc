@@ -2,15 +2,12 @@ mod reader;
 mod comms;
 
 use crate::LOGGING_PIPE;
-use ch32_hal::gpio::Output;
-pub use reader::NfcTransceiver;
+pub use reader::{NfcTransceiver, NfcError};
 
 pub use comms::{NfcIoPins, NfcSpiPins};
 
 use iso14443::type_a::{
-    activation::{activate},
-    pcd::Pcd,
-    Cid, Fsdi,
+    Cid, Fsdi, activation::activate, pcd::Pcd,
 };
 
 use embassy_time::Timer;
@@ -29,11 +26,8 @@ pub async fn nfc_task(
     }
 }
 
-pub struct NfcError;
-
 fn talk_to_card(t: &mut NfcTransceiver) -> Result<(), NfcError> {
     // ISO14443-3A: detect tag, resolve UID
-    //let _ = LOGGING_PIPE.try_write(b"NFC error\n\r");
     
     match activate(t) {
         Ok(activation) => {
@@ -49,11 +43,11 @@ fn talk_to_card(t: &mut NfcTransceiver) -> Result<(), NfcError> {
             match err {
                 iso14443::type_a::activation::ActivationError::PcdTransceiver(err) => {
                     let _ = LOGGING_PIPE.try_write(b"NFC error\n\r");
-                    return Err(NfcError);
-                },
+                    return Err(err);
+                },   
                 iso14443::type_a::activation::ActivationError::Protocol(type_aerror) => {
                     let _ = LOGGING_PIPE.try_write(b"Iso14443A error\n\r");
-                    return Err(NfcError);
+                    return Err(NfcError::Iso14443A(type_aerror));
                 },
             };
 
@@ -70,7 +64,7 @@ fn talk_to_card(t: &mut NfcTransceiver) -> Result<(), NfcError> {
     // ISO14443-4: RATS/ATS negotiation, open a session
     let cid = Cid::new(0).unwrap();
     let (mut pcd, ats) = Pcd::connect(t, Fsdi::Fsd64, cid)
-        .map_err(|_| NfcError)?;
+        .map_err(|_| NfcError::Pcd)?;
     let af = arrform!(64,"ATS: {ats:?}");
     let _ = LOGGING_PIPE.try_write(af.as_bytes());
 /*/
@@ -82,6 +76,6 @@ fn talk_to_card(t: &mut NfcTransceiver) -> Result<(), NfcError> {
     let af = arrform!(64,"Response: {:02x?}", response.as_slice());
     let _ = LOGGING_PIPE.try_write(af.as_bytes());*/
     // Clean up
-    pcd.deselect().map_err(|_| NfcError)?;
+    pcd.deselect().map_err(|_| NfcError::Pcd)?;
     Ok(())
 }

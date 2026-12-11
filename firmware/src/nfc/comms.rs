@@ -1,12 +1,11 @@
 use ch32_hal as hal;
 
 use hal::gpio::{Output, Input};
-use hal::exti::ExtiInput;
 use hal::spi::Spi;
-use hal::{peripherals};
+use hal::peripherals;
 use hal::delay::Delay;
 use heapless::Vec;
-use embassy_time::{Duration, Instant};
+use embassy_time::Instant;
 use panic_halt as _;
 
 use st25r95::{

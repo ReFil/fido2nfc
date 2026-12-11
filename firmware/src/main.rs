@@ -9,7 +9,6 @@ use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task};
 
 use st25r95::St25r95;
 
-use ch32_hal::exti::ExtiInput;
 use ch32_hal::peripherals;
 use ch32_hal::spi::Spi;
 use hal::time::Hertz;
