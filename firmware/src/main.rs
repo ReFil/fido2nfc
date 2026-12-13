@@ -3,6 +3,7 @@
 
 pub mod cdcdebug;
 use crate::cdcdebug::cdc_task;
+use crate::nfc::NfcError;
 
 pub mod nfc;
 use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task};
@@ -184,11 +185,11 @@ async fn main(spawner: Spawner) {
 
             let mut arc_b = reader.read_arc_b().unwrap();
 
-            arc_b.receiver_gain = st25r95::ReceiverGain::Db20;
+            //arc_b.receiver_gain = st25r95::ReceiverGain::Db32;
 
             reader.write_arc_b(arc_b).unwrap();
 
-            reader.write_timer_windows(reader.new_timer_window(0x56).unwrap()).unwrap();
+            reader.write_timer_windows(reader.recommended_timer_window()).unwrap();
 
             let mut transciever = NfcTransceiver::new(reader);
 
@@ -196,42 +197,7 @@ async fn main(spawner: Spawner) {
         }
         Err(err) => {
             LOGGING_PIPE.try_write(b"Error encountered on init: ").unwrap();
-            LOGGING_PIPE.try_write( 
-                match err {
-                st25r95::Error::Spi => {b"SPI Comms error"},
-                st25r95::Error::UTF8(_utf8_error) => {b"UTF8 error"},
-                st25r95::Error::Vec => {b"VEC error"},
-                st25r95::Error::PollTimeout => {b"Poll Timeout"},
-                st25r95::Error::ResponseInProgress => todo!(),
-                st25r95::Error::IdentificationError => {b"Not ST25R95"},
-                st25r95::Error::InternalBufferOverflow => todo!(),
-                st25r95::Error::Hw(_st25r95_error) => {b"HW error"},
-                st25r95::Error::InvalidDataLen(_) => todo!(),
-                st25r95::Error::InvalidModulationIndex(_) => todo!(),
-                st25r95::Error::InvalidReceiverGain(_) => todo!(),
-                st25r95::Error::InvalidDemodulatorSensitivity(_) => todo!(),
-                st25r95::Error::InvalidLoadModulationIndex { load_modulation_index: _, min: _, max: _ } => todo!(),
-                st25r95::Error::InvalidRFU(_) => todo!(),
-                st25r95::Error::InvalidU8Parameter { min: _, max: _, actual: _ } => todo!(),
-                st25r95::Error::InvalidResponseLength { expected: _, actual: _ } => todo!(),
-                st25r95::Error::InvalidReceptionFlags(_) => todo!(),
-                st25r95::Error::InvalidWakeUpSource(_) => todo!(),
-                st25r95::Error::CalibrationNeeded => todo!(),
-                st25r95::Error::TagDetector { dac_ref: _, dac_guard: _ } => todo!(),
-                st25r95::Error::CalibTagDetectionFailed => todo!(),
-                st25r95::Error::CalibTimeoutFailed => todo!(),
-                st25r95::Error::CalibDacOutOfRange { dac_high: _, delta: _ } => todo!(),
-                st25r95::Error::InvalidAntiColState(_) => todo!(),
-                st25r95::Error::InvalidCascadeLevelFilterCount(_) => todo!(),
-                st25r95::Error::IdleNoWakeUpSource => todo!(),
-                st25r95::Error::IdleConflictingWakeUpSources => todo!(),
-                st25r95::Error::IdleFieldDetectionIncomplete => todo!(),
-                st25r95::Error::IdleTagDetectionIncomplete => todo!(),
-                st25r95::Error::IdleHibernateNeedsIrqIn => todo!(),
-                st25r95::Error::IdleConflictingPowerStates => todo!(),
-                st25r95::Error::EchoFailed => {b"Echo failed"},
-            }).unwrap();
-            LOGGING_PIPE.try_write(b"\n\r").unwrap();
+            LOGGING_PIPE.try_write(NfcError::Hw(err).print()).unwrap();
         }
     }
 
