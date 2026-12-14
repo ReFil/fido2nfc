@@ -3,10 +3,12 @@
 
 pub mod cdcdebug;
 use crate::cdcdebug::cdc_task;
-use crate::nfc::NfcError;
 
 pub mod nfc;
-use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task};
+use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task, NfcError};
+
+pub mod ledtask;
+use crate::ledtask::led_task;
 
 use st25r95::St25r95;
 
@@ -18,7 +20,6 @@ use embassy_time::Timer;
 use embassy_usb::UsbDevice;
 use hal::usbd::{Driver };
 use hal::{bind_interrupts};
-use st25r95::timer_window::TimerWindow;
 use {ch32_hal as hal, panic_halt as _};
 use static_cell::StaticCell;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
@@ -26,12 +27,14 @@ use embassy_sync::pipe::Pipe;
 use embassy_usb::class::hid::{HidReaderWriter, State as HidState};
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State as CdcState};
 
-use core::iter::once;
 use hal::delay::Delay;
 use hal::gpio::{Level, Output, Input, Speed, Pull};
-use smart_leds::hsv::{hsv2rgb, Hsv};
-use smart_leds::SmartLedsWrite;
+use smart_leds::hsv::Hsv;
 use ws2812_delay::Ws2812;
+
+use embassy_sync::channel::Channel;
+
+static LED_CHANNEL: Channel<CriticalSectionRawMutex, Hsv, 1> = Channel::new();
 
 bind_interrupts!(struct Irqs {
     USB_LP_CAN1_RX0 => hal::usbd::InterruptHandler<hal::peripherals::USBD>;
@@ -151,15 +154,17 @@ async fn main(spawner: Spawner) {
     spawner.spawn(usb_task(usb).unwrap());
 
     let pin = Output::new(p.PA4, Level::Low, Speed::High);
-    let mut led = Ws2812::new(Delay, pin);
+    let led = Ws2812::new(Delay, pin);
+    spawner.spawn(led_task(led).unwrap());
 
-    let mut color = Hsv {
+
+    let _  = LED_CHANNEL.try_send(Hsv {
         hue: 40,
         sat: 255,
         val: 5,
-    };
+        }
+    );
 
-    let _ = led.write(once(hsv2rgb(Hsv {hue: 0, sat: 255, val: 5 })));
 
     let int_i = Output::new(p.PB6, Level::High, Speed::High);
     let int_o = Input::new(p.PB7, Pull::Up);
@@ -183,15 +188,9 @@ async fn main(spawner: Spawner) {
 
             let mut reader = nfc.protocol_select_iso14443a(Default::default()).unwrap();
 
-            let mut arc_b = reader.read_arc_b().unwrap();
-
-            //arc_b.receiver_gain = st25r95::ReceiverGain::Db32;
-
-            reader.write_arc_b(arc_b).unwrap();
-
             reader.write_timer_windows(reader.recommended_timer_window()).unwrap();
 
-            let mut transciever = NfcTransceiver::new(reader);
+            let transciever = NfcTransceiver::new(reader);
 
             spawner.spawn(nfc_task(transciever).unwrap());
         }

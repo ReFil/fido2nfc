@@ -7,8 +7,6 @@ use iso14443::type_a::{
 use st25r95::{FieldOn, Iso14443A, Reader, St25r95, Error as St25Error, St25r95Error};
 use st25r95::iso14443a::{TransmissionFlags};
 
-use crate::LOGGING_PIPE;
-
 pub enum NfcError{
     CrcWrong,
     Timeout,
@@ -65,10 +63,10 @@ impl NfcError {
                     St25Error::InvalidModulationIndex(_) => b"Mod index Err\n",
                     St25Error::InvalidReceiverGain(_) => b"Invalid gain Err\n",
                     St25Error::InvalidDemodulatorSensitivity(_) => b"demod sensitivity Err\n",
-                    St25Error::InvalidLoadModulationIndex { load_modulation_index, min, max } => b"Mod index error\n",
+                    St25Error::InvalidLoadModulationIndex { load_modulation_index: _, min: _, max: _ } => b"Mod index error\n",
                     St25Error::InvalidRFU(_) => b"RFU Err\n",
-                    St25Error::InvalidU8Parameter { min, max, actual } => b"U8 param Err\n",
-                    St25Error::InvalidResponseLength { expected, actual } => b"Invalid resp length\n",
+                    St25Error::InvalidU8Parameter { min: _, max: _, actual: _ } => b"U8 param Err\n",
+                    St25Error::InvalidResponseLength { expected: _, actual: _ } => b"Invalid resp length\n",
                     St25Error::InvalidReceptionFlags(_) => b"invalid flags\n",
                     St25Error::InvalidWakeUpSource(_) => b"InvalidWakeUpSource\n",
                     St25Error::CalibrationNeeded => b"CalibrationNeeded\n",

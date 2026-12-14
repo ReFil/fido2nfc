@@ -5,6 +5,9 @@ use crate::LOGGING_PIPE;
 pub use reader::{NfcTransceiver, NfcError};
 
 pub use comms::{NfcIoPins, NfcSpiPins};
+use smart_leds::hsv::Hsv;
+
+use crate::LED_CHANNEL;
 
 use iso14443::type_a::{
     self, Cid, Fsdi, activation::activate, pcd::Pcd,
@@ -20,8 +23,21 @@ pub async fn nfc_task(
 ) {
     loop {
          match talk_to_card(&mut transciever) {
-            Ok(_) => {},
-            Err(err) => {LOGGING_PIPE.try_write(err.print()).unwrap();},
+            Ok(_) => {let _  = LED_CHANNEL.try_send(Hsv {
+                    hue: 120,
+                    sat: 255,
+                    val: 5,
+                    }
+                );
+            },
+            Err(err) => {LOGGING_PIPE.try_write(err.print()).unwrap();
+            let _  = LED_CHANNEL.try_send(Hsv {
+                    hue: 0,
+                    sat: 255,
+                    val: 5,
+                    }
+                );
+            },
         }
          //let _ = LOGGING_PIPE.try_write(b"in NFC task\n\r");
          Timer::after_millis(500).await;
