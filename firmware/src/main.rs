@@ -10,6 +10,8 @@ use nfc::{NfcIoPins, NfcTransceiver, NfcSpiPins, nfc_task, NfcError};
 pub mod ledtask;
 use crate::ledtask::led_task;
 
+//pub mod ctaphid;
+
 use st25r95::St25r95;
 
 use ch32_hal::peripherals;
